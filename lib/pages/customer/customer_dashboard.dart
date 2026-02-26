@@ -423,11 +423,10 @@ class _MenuTabState extends State<MenuTab> {
     return Query(
       options: QueryOptions(document: gql(Queries.getMenuCategories)),
       builder: (result, {refetch, fetchMore}) {
-        final categories =
-            [
-              {'id': 'all', 'name': 'Explore'},
-            ] +
-            List.from(result.data?['menuCategories'] ?? []);
+        final List categories = [
+          {'id': 'all', 'name': 'Explore'},
+          ...List.from(result.data?['menuCategories'] ?? []),
+        ];
         return SizedBox(
           height: 50,
           child: ListView.separated(
@@ -437,9 +436,10 @@ class _MenuTabState extends State<MenuTab> {
             separatorBuilder: (context, index) => const SizedBox(width: 15),
             itemBuilder: (context, index) {
               final cat = categories[index];
-              bool isSelected = _activeCategory == cat['id'];
+              bool isSelected = _activeCategory == cat['id'].toString();
               return GestureDetector(
-                onTap: () => setState(() => _activeCategory = cat['id']!),
+                onTap: () =>
+                    setState(() => _activeCategory = cat['id'].toString()),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
                   padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -482,7 +482,7 @@ class _MenuTabState extends State<MenuTab> {
     );
   }
 
-  Widget _buildFoodCard(Map<String, dynamic> item) {
+  Widget _buildFoodCard(Map item) {
     return GestureDetector(
       onTap: () => _showItemDetail(item),
       child: Container(
@@ -499,14 +499,16 @@ class _MenuTabState extends State<MenuTab> {
                 fit: StackFit.expand,
                 children: [
                   Hero(
-                    tag: 'item_${item['id']}',
+                    tag: 'item_${item['id']}_hero',
                     child: ClipRRect(
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(30),
                         bottom: Radius.circular(15),
                       ),
                       child: FutureBuilder<String?>(
-                        future: RestService.getMenuItemImage(item['id']),
+                        future: RestService.getMenuItemImage(
+                          item['id'].toString(),
+                        ),
                         builder: (context, snapshot) {
                           if (snapshot.hasData) {
                             return Image.network(
@@ -626,7 +628,7 @@ class _MenuTabState extends State<MenuTab> {
     );
   }
 
-  void _showItemDetail(Map<String, dynamic> item) {
+  void _showItemDetail(Map item) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -637,7 +639,7 @@ class _MenuTabState extends State<MenuTab> {
 }
 
 class _ItemDetailSheet extends StatefulWidget {
-  final Map<String, dynamic> item;
+  final Map item;
   const _ItemDetailSheet({required this.item});
 
   @override
@@ -816,7 +818,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
             bottom: Radius.circular(30),
           ),
           child: FutureBuilder<String?>(
-            future: RestService.getMenuItemImage(widget.item['id']),
+            future: RestService.getMenuItemImage(widget.item['id'].toString()),
             builder: (context, snapshot) {
               return snapshot.hasData
                   ? Image.network(snapshot.data!, fit: BoxFit.cover)
@@ -936,7 +938,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                   globalCart.value = List.from(globalCart.value)
                     ..add(
                       CartItem(
-                        id: widget.item['id'],
+                        id: widget.item['id'].toString(),
                         name: widget.item['name'],
                         price: double.parse(widget.item['price'].toString()),
                         quantity: _quantity,

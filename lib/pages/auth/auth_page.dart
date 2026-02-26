@@ -9,6 +9,10 @@ import '../../api/mutations.dart';
 import '../../api/auth_service.dart';
 import '../../widgets/premium_toast.dart';
 import '../customer/customer_dashboard.dart';
+import '../waiter/waiter_dashboard.dart';
+import '../chef/chef_dashboard.dart';
+import '../admin/admin_dashboard.dart';
+import '../storekeeper/storekeeper_dashboard.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -459,16 +463,36 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   void _navigateBasedOnRole(String role) {
-    // Already implemented in previous turns, just updated for Customer here
-    if (role == 'CUSTOMER') {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const CustomerDashboard()),
-      );
-    } else {
-      // Placeholder for other roles
-      NotificationService.showToast(context, '$role Dashboard incoming...');
+    Widget next;
+    switch (role) {
+      case 'CUSTOMER':
+        next = const CustomerDashboard();
+        break;
+      case 'WAITER':
+        next = const WaiterDashboard();
+        break;
+      case 'CHEF':
+        next = const ChefDashboard();
+        break;
+      case 'ADMIN':
+      case 'MANAGER':
+        next = const AdminDashboard();
+        break;
+      case 'STOREKEEPER':
+        next = const StorekeeperDashboard();
+        break;
+      default:
+        NotificationService.showToast(
+          context,
+          'Role $role not supported',
+          isError: true,
+        );
+        return;
     }
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => next),
+    );
   }
 
   Widget _buildRegisterForm() {

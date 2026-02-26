@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,6 +7,8 @@ import 'package:fl_chart/fl_chart.dart';
 import '../../theme/app_colors.dart';
 import '../../api/queries.dart';
 import '../../api/auth_service.dart';
+import '../../components/glass_card.dart';
+import '../../utils/ui_helpers.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -18,60 +21,169 @@ class _AdminDashboardState extends State<AdminDashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50],
-      appBar: AppBar(
-        title: Text(
-          'Admin Control Panel',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await AuthService.logout();
-              Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
-            },
+      backgroundColor: const Color(0xFF0F172A),
+      body: Stack(
+        children: [
+          // Background accents
+          Positioned(
+            top: -100,
+            left: -100,
+            child: Container(
+              width: 300,
+              height: 300,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.primary.withOpacity(0.05),
+              ),
+            ),
+          ).animate().scale(duration: 2.seconds, curve: Curves.easeInOut),
+
+          SafeArea(
+            child: Query(
+              options: QueryOptions(
+                document: gql(Queries.getAdminDashboardStats),
+                pollInterval: const Duration(seconds: 30),
+              ),
+              builder:
+                  (
+                    QueryResult result, {
+                    VoidCallback? refetch,
+                    FetchMore? fetchMore,
+                  }) {
+                    if (result.hasException) {
+                      return Center(
+                        child: Text(
+                          result.exception.toString(),
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      );
+                    }
+                    if (result.isLoading && result.data == null) {
+                      return const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.primary,
+                        ),
+                      );
+                    }
+
+                    final data = result.data?['adminDashboardStats'];
+                    if (data == null)
+                      return const Center(
+                        child: Text(
+                          'Analytics Unavailable',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      );
+
+                    return CustomScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildHeader(),
+                                const SizedBox(height: 35),
+                                _buildStatsOverview(data),
+                                const SizedBox(height: 40),
+                                _buildSectionLabel('REVENUE PERFORMANCE'),
+                                const SizedBox(height: 20),
+                                _buildRevenueChart(data),
+                                const SizedBox(height: 40),
+                                _buildSectionLabel('ORDER DISTRIBUTION'),
+                                const SizedBox(height: 20),
+                                _buildOrderStatusPie(data['orderStats']),
+                                const SizedBox(height: 40),
+                                _buildSectionLabel('CRITICAL ALERTS'),
+                                const SizedBox(height: 20),
+                                _buildLowStockTable(data['lowStockItems']),
+                                const SizedBox(height: 40),
+                                _buildSectionLabel('TOP PERFORMING ITEMS'),
+                                const SizedBox(height: 20),
+                                _buildPopularItems(data['popularItems']),
+                                const SizedBox(height: 120),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+            ),
           ),
         ],
       ),
-      body: Query(
-        options: QueryOptions(
-          document: gql(Queries.getAdminDashboardStats),
-          pollInterval: const Duration(seconds: 30),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'ELITE MANAGEMENT',
+              style: GoogleFonts.outfit(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 3,
+                fontSize: 10,
+              ),
+            ),
+            Text(
+              'Control Panel',
+              style: GoogleFonts.outfit(
+                color: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
         ),
-        builder:
-            (
-              QueryResult result, {
-              VoidCallback? refetch,
-              FetchMore? fetchMore,
-            }) {
-              if (result.hasException)
-                return Center(child: Text(result.exception.toString()));
-              if (result.isLoading)
-                return const Center(child: CircularProgressIndicator());
-
-              final data = result.data?['adminDashboardStats'];
-              if (data == null)
-                return const Center(child: Text('No admin data'));
-
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildStatsOverview(data),
-                    const SizedBox(height: 24),
-                    _buildRevenueChart(data),
-                    const SizedBox(height: 24),
-                    _buildOrderStatusPie(data['orderStats']),
-                    const SizedBox(height: 24),
-                    _buildLowStockTable(data['lowStockItems']),
-                    const SizedBox(height: 24),
-                    _buildPopularItems(data['popularItems']),
-                  ],
+        Row(
+          children: [
+            UIHelpers.buildThemeToggle(),
+            UIHelpers.buildLanguageToggle(context),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () async {
+                await AuthService.logout();
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  '/',
+                  (route) => false,
+                );
+              },
+              child: GlassCard(
+                blur: 10,
+                opacity: 0.1,
+                padding: const EdgeInsets.all(12),
+                borderRadius: 15,
+                child: const Icon(
+                  Icons.logout_rounded,
+                  color: Colors.white,
+                  size: 20,
                 ),
-              );
-            },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSectionLabel(String label) {
+    return Text(
+      label,
+      style: GoogleFonts.outfit(
+        color: AppColors.primary,
+        fontWeight: FontWeight.w900,
+        fontSize: 11,
+        letterSpacing: 2,
       ),
     );
   }
@@ -81,151 +193,144 @@ class _AdminDashboardState extends State<AdminDashboard> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 2,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: 1.4,
+      crossAxisSpacing: 20,
+      mainAxisSpacing: 20,
+      childAspectRatio: 1.5,
       children: [
-        _buildSmallStatCard(
-          'Revenue',
+        _buildStatCard(
+          'REVENUE',
           'Tsh ${data['revenueToday']}',
-          Icons.payments,
-          Colors.green,
+          Icons.payments_rounded,
+          AppColors.emerald,
         ),
-        _buildSmallStatCard(
-          'Total Orders',
+        _buildStatCard(
+          'ORDERS',
           '${data['totalOrders']}',
-          Icons.shopping_bag,
-          Colors.blue,
+          Icons.shopping_cart_rounded,
+          Colors.blueAccent,
         ),
-        _buildSmallStatCard(
-          'Active Orders',
+        _buildStatCard(
+          'ACTIVE',
           '${data['activeOrders']}',
-          Icons.bolt,
-          Colors.orange,
+          Icons.bolt_rounded,
+          Colors.orangeAccent,
         ),
-        _buildSmallStatCard(
-          'New Users',
+        _buildStatCard(
+          'CUSTOMERS',
           '${data['newCustomers']}',
-          Icons.person_add,
-          Colors.purple,
+          Icons.group_add_rounded,
+          Colors.purpleAccent,
         ),
       ],
     );
   }
 
-  Widget _buildSmallStatCard(
-    String title,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10),
-        ],
-      ),
+  Widget _buildStatCard(String title, String val, IconData icon, Color color) {
+    return GlassCard(
+      blur: 20,
+      opacity: 0.05,
+      borderRadius: 25,
+      padding: const EdgeInsets.all(20),
+      border: Border.all(color: color.withOpacity(0.15)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: color, size: 20),
+          Icon(icon, color: color, size: 22),
           const Spacer(),
           Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            val,
+            style: GoogleFonts.outfit(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+            ),
           ),
-          Text(title, style: const TextStyle(color: Colors.grey, fontSize: 10)),
+          Text(
+            title,
+            style: GoogleFonts.outfit(
+              color: Colors.white38,
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1,
+            ),
+          ),
         ],
       ),
-    ).animate().scale();
+    ).animate().scale(delay: 100.ms, curve: Curves.easeOutBack);
   }
 
   Widget _buildRevenueChart(Map data) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      height: 300,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(25),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10),
-        ],
-      ),
+    return GlassCard(
+      blur: 30,
+      opacity: 0.05,
+      borderRadius: 30,
+      padding: const EdgeInsets.all(30),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Revenue Analytics',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Incomes',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+              Icon(Icons.more_horiz_rounded, color: Colors.white38),
+            ],
           ),
-          const SizedBox(height: 20),
-          Expanded(
+          const SizedBox(height: 30),
+          SizedBox(
+            height: 250,
             child: BarChart(
               BarChartData(
                 alignment: BarChartAlignment.spaceAround,
-                maxY: 100, // Normalized for demo
-                barGroups: [
-                  BarChartGroupData(
-                    x: 0,
-                    barRods: [
-                      BarChartRodData(
-                        toY: 40,
-                        color: AppColors.primary,
-                        width: 20,
-                      ),
-                    ],
-                  ),
-                  BarChartGroupData(
-                    x: 1,
-                    barRods: [
-                      BarChartRodData(
-                        toY: 70,
-                        color: AppColors.primary,
-                        width: 20,
-                      ),
-                    ],
-                  ),
-                  BarChartGroupData(
-                    x: 2,
-                    barRods: [
-                      BarChartRodData(
-                        toY: 90,
-                        color: AppColors.primary,
-                        width: 20,
-                      ),
-                    ],
-                  ),
-                ],
+                maxY: 100,
+                barTouchData: BarTouchData(enabled: true),
                 titlesData: FlTitlesData(
+                  show: true,
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       getTitlesWidget: (value, meta) {
+                        const style = TextStyle(
+                          color: Colors.white38,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        );
                         switch (value.toInt()) {
                           case 0:
-                            return const Text(
-                              'Day',
-                              style: TextStyle(fontSize: 10),
-                            );
+                            return const Text('DAY', style: style);
                           case 1:
-                            return const Text(
-                              'Week',
-                              style: TextStyle(fontSize: 10),
-                            );
+                            return const Text('WEEK', style: style);
                           case 2:
-                            return const Text(
-                              'Month',
-                              style: TextStyle(fontSize: 10),
-                            );
+                            return const Text('MONTH', style: style);
                         }
                         return const Text('');
                       },
                     ),
                   ),
+                  leftTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                 ),
+                gridData: const FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                barGroups: [
+                  _barGroup(0, 45, AppColors.emerald),
+                  _barGroup(1, 75, AppColors.primary),
+                  _barGroup(2, 90, Colors.blueAccent),
+                ],
               ),
             ),
           ),
@@ -234,61 +339,79 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
+  BarChartGroupData _barGroup(int x, double y, Color color) {
+    return BarChartGroupData(
+      x: x,
+      barRods: [
+        BarChartRodData(
+          toY: y,
+          color: color,
+          width: 25,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+          backDrawRodData: BackgroundBarChartRodData(
+            show: true,
+            toY: 100,
+            color: Colors.white.withOpacity(0.03),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildOrderStatusPie(Map stats) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      height: 250,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(25),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10),
-        ],
-      ),
+    return GlassCard(
+      blur: 30,
+      opacity: 0.05,
+      borderRadius: 30,
+      padding: const EdgeInsets.all(30),
       child: Row(
         children: [
           Expanded(
-            child: PieChart(
-              PieChartData(
-                sections: [
-                  PieChartSectionData(
-                    color: Colors.amber,
-                    value: (stats['pending'] as int).toDouble(),
-                    radius: 25,
-                    showTitle: false,
-                  ),
-                  PieChartSectionData(
-                    color: Colors.blue,
-                    value: (stats['preparing'] as int).toDouble(),
-                    radius: 25,
-                    showTitle: false,
-                  ),
-                  PieChartSectionData(
-                    color: Colors.green,
-                    value: (stats['ready'] as int).toDouble(),
-                    radius: 25,
-                    showTitle: false,
-                  ),
-                  PieChartSectionData(
-                    color: Colors.purple,
-                    value: (stats['served'] as int).toDouble(),
-                    radius: 25,
-                    showTitle: false,
-                  ),
-                ],
-                centerSpaceRadius: 40,
+            child: SizedBox(
+              height: 180,
+              child: PieChart(
+                PieChartData(
+                  sectionsSpace: 6,
+                  centerSpaceRadius: 50,
+                  sections: [
+                    PieChartSectionData(
+                      color: Colors.orangeAccent,
+                      value: (stats['pending'] as int).toDouble(),
+                      radius: 12,
+                      showTitle: false,
+                    ),
+                    PieChartSectionData(
+                      color: Colors.blueAccent,
+                      value: (stats['preparing'] as int).toDouble(),
+                      radius: 12,
+                      showTitle: false,
+                    ),
+                    PieChartSectionData(
+                      color: AppColors.emerald,
+                      value: (stats['ready'] as int).toDouble(),
+                      radius: 12,
+                      showTitle: false,
+                    ),
+                    PieChartSectionData(
+                      color: Colors.purpleAccent,
+                      value: (stats['served'] as int).toDouble(),
+                      radius: 12,
+                      showTitle: false,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 20),
+          const SizedBox(width: 30),
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildLegend('Pending', Colors.amber),
-              _buildLegend('Preparing', Colors.blue),
-              _buildLegend('Ready', Colors.green),
-              _buildLegend('Served', Colors.purple),
+              _legendItem('Pending', Colors.orangeAccent),
+              _legendItem('In Cooking', Colors.blueAccent),
+              _legendItem('Ready', AppColors.emerald),
+              _legendItem('Served', Colors.purpleAccent),
             ],
           ),
         ],
@@ -296,67 +419,113 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
-  Widget _buildLegend(String label, Color color) {
+  Widget _legendItem(String label, Color color) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           Container(
-            width: 10,
-            height: 10,
+            width: 8,
+            height: 8,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 8),
-          Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+          const SizedBox(width: 10),
+          Text(
+            label,
+            style: GoogleFonts.outfit(
+              color: Colors.white60,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildLowStockTable(List items) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(25),
-        border: Border.all(color: Colors.red.withOpacity(0.1)),
-      ),
+    return GlassCard(
+      blur: 20,
+      opacity: 0.03,
+      borderRadius: 25,
+      padding: const EdgeInsets.all(25),
+      border: Border.all(color: Colors.redAccent.withOpacity(0.1)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: Colors.red, size: 20),
-              SizedBox(width: 8),
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: Colors.redAccent,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
               Text(
-                'Low Stock Alerts',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                'Inventory Critical',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           ...items
-              .take(3)
+              .take(4)
               .map(
-                (item) => ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    item['name'],
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
+                (item) => Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(15),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.03),
+                    borderRadius: BorderRadius.circular(15),
                   ),
-                  subtitle: Text(
-                    'Stock: ${item['quantityInStock']} ${item['unit']}',
-                  ),
-                  trailing: const Text(
-                    'Reorder',
-                    style: TextStyle(
-                      color: Colors.red,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item['name'],
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                            Text(
+                              'Stock: ${item['quantityInStock']} ${item['unit']}',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white38,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.redAccent.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'REORDER',
+                          style: GoogleFonts.outfit(
+                            color: Colors.redAccent,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 9,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               )
@@ -367,83 +536,73 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _buildPopularItems(List items) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Popular Items',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 120,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return Container(
-                width: 200,
-                margin: const EdgeInsets.only(right: 16),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                    ),
-                  ],
+    return SizedBox(
+      height: 140,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: items.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 20),
+        itemBuilder: (context, index) {
+          final item = items[index];
+          return GlassCard(
+            blur: 20,
+            opacity: 0.05,
+            borderRadius: 25,
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.05),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: const Icon(
+                    Icons.star_rounded,
+                    color: Colors.amber,
+                    size: 30,
+                  ),
                 ),
-                child: Row(
+                const SizedBox(width: 18),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[100],
-                        borderRadius: BorderRadius.circular(10),
+                    Text(
+                      item['name'],
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
                       ),
-                      child: const Icon(Icons.fastfood, color: Colors.grey),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            item['name'],
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            item['category']['name'],
-                            style: const TextStyle(
-                              color: Colors.grey,
-                              fontSize: 10,
-                            ),
-                          ),
-                          Text(
-                            'Tsh ${item['price']}',
-                            style: const TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      item['category']['name'].toUpperCase(),
+                      style: GoogleFonts.outfit(
+                        color: Colors.white38,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Tsh ${item['price']}',
+                      style: GoogleFonts.outfit(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 14,
                       ),
                     ),
                   ],
                 ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
+              ],
+            ),
+          );
+        },
+      ),
+    ).animate().slideX(begin: 0.1, duration: 600.ms, curve: Curves.easeOutBack);
   }
 }

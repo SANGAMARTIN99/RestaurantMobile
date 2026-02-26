@@ -19,4 +19,5 @@ class AppColors {
 
   static const Color glassColor = Color(0x33FFFFFF);
   static const Color glassBorder = Color(0x4DFFFFFF);
+  static const Color emerald = Color(0xFF10B981);
 }
