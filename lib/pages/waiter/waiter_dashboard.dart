@@ -37,8 +37,9 @@ class _WaiterDashboardState extends State<WaiterDashboard>
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
         children: [
           // Background decorative orbs
@@ -77,7 +78,9 @@ class _WaiterDashboardState extends State<WaiterDashboard>
                             return Center(
                               child: Text(
                                 result.exception.toString(),
-                                style: const TextStyle(color: Colors.white),
+                                style: TextStyle(
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
                               ),
                             );
                           }
@@ -91,10 +94,12 @@ class _WaiterDashboardState extends State<WaiterDashboard>
 
                           final data = result.data?['waiterDashboardData'];
                           if (data == null)
-                            return const Center(
+                            return Center(
                               child: Text(
                                 'Service Unavailable',
-                                style: TextStyle(color: Colors.white),
+                                style: TextStyle(
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
                               ),
                             );
 
@@ -142,7 +147,9 @@ class _WaiterDashboardState extends State<WaiterDashboard>
               Text(
                 'Waiter Dashboard',
                 style: GoogleFonts.outfit(
-                  color: Colors.white,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white
+                      : Colors.black87,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),

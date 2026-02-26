@@ -22,8 +22,9 @@ class _ChefDashboardState extends State<ChefDashboard> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
         children: [
           // Background accents
@@ -56,7 +57,9 @@ class _ChefDashboardState extends State<ChefDashboard> {
                       return Center(
                         child: Text(
                           result.exception.toString(),
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
                         ),
                       );
                     }
@@ -70,10 +73,12 @@ class _ChefDashboardState extends State<ChefDashboard> {
 
                     final data = result.data?['chefDashboard'];
                     if (data == null)
-                      return const Center(
+                      return Center(
                         child: Text(
                           'Kitchen Data Unavailable',
-                          style: TextStyle(color: Colors.white),
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
                         ),
                       );
 
@@ -144,7 +149,9 @@ class _ChefDashboardState extends State<ChefDashboard> {
             Text(
               'Console',
               style: GoogleFonts.outfit(
-                color: Colors.white,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
               ),
@@ -159,7 +166,11 @@ class _ChefDashboardState extends State<ChefDashboard> {
             GestureDetector(
               onTap: () async {
                 await AuthService.logout();
-                Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  '/',
+                  (route) => false,
+                );
               },
               child: GlassCard(
                 blur: 10,
@@ -480,7 +491,9 @@ class _ChefDashboardState extends State<ChefDashboard> {
                       Text(
                         item['name'],
                         style: GoogleFonts.outfit(
-                          color: Colors.white,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white
+                              : Colors.black87,
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
                         ),

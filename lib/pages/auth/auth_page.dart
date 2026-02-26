@@ -391,11 +391,10 @@ class _AuthPageState extends State<AuthPage> {
     );
 
     if (result.hasException) {
-      NotificationService.showToast(
-        context,
-        'Reset failed. Please try again.',
-        isError: true,
-      );
+      String msg = result.exception!.graphqlErrors.isNotEmpty
+          ? result.exception!.graphqlErrors.first.message
+          : 'Reset failed. Please try again.';
+      NotificationService.showToast(context, msg, isError: true);
       return;
     }
 
@@ -448,8 +447,8 @@ class _AuthPageState extends State<AuthPage> {
         );
 
         NotificationService.showToast(context, 'Login successful!');
-        final role = data['profile']['role'];
-        _navigateBasedOnRole(role);
+        final role = data['profile']['role']?.toString().toUpperCase();
+        _navigateBasedOnRole(role ?? '');
       }
     } catch (e) {
       NotificationService.showToast(

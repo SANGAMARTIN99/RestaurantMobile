@@ -20,8 +20,9 @@ class AdminDashboard extends StatefulWidget {
 class _AdminDashboardState extends State<AdminDashboard> {
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
         children: [
           // Background accents
@@ -54,7 +55,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       return Center(
                         child: Text(
                           result.exception.toString(),
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
                         ),
                       );
                     }
@@ -68,10 +71,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
                     final data = result.data?['adminDashboardStats'];
                     if (data == null)
-                      return const Center(
+                      return Center(
                         child: Text(
                           'Analytics Unavailable',
-                          style: TextStyle(color: Colors.white),
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
                         ),
                       );
 
@@ -137,7 +142,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
             Text(
               'Control Panel',
               style: GoogleFonts.outfit(
-                color: Colors.white,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
               ),
@@ -491,7 +498,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             Text(
                               item['name'],
                               style: GoogleFonts.outfit(
-                                color: Colors.white,
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.white
+                                    : Colors.black87,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,
                               ),

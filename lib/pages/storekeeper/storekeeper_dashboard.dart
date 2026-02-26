@@ -20,8 +20,9 @@ class StorekeeperDashboard extends StatefulWidget {
 class _StorekeeperDashboardState extends State<StorekeeperDashboard> {
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
         children: [
           // Background accents
@@ -54,7 +55,19 @@ class _StorekeeperDashboardState extends State<StorekeeperDashboard> {
                       return Center(
                         child: Text(
                           result.exception.toString(),
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                      );
+                    }
+                    if (result.data == null) {
+                      return Center(
+                        child: Text(
+                          'Inventory Data Unavailable',
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
                         ),
                       );
                     }

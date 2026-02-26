@@ -163,71 +163,93 @@ class _MenuTabState extends State<MenuTab> {
   @override
   Widget build(BuildContext context) {
     final user = AuthService.getUser();
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color textColor = isDark ? Colors.white : Colors.black87;
+    final Color subTextColor = isDark ? Colors.white54 : Colors.black54;
+
     return CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: [
-        SliverToBoxAdapter(
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(24, 60, 24, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _getGreeting(),
-                          style: GoogleFonts.outfit(
-                            color: Colors.white54,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
+        SliverAppBar(
+          pinned: true,
+          expandedHeight: 220,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          elevation: 0,
+          automaticallyImplyLeading: false,
+          flexibleSpace: FlexibleSpaceBar(
+            background: Container(
+              padding: const EdgeInsets.fromLTRB(24, 60, 24, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _getGreeting(),
+                            style: GoogleFonts.outfit(
+                              color: subTextColor,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
-                        Text(
-                          user?['firstName'] ?? 'Elite Guest',
-                          style: GoogleFonts.outfit(
-                            color: Colors.white,
-                            fontSize: 32,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.5,
+                          Text(
+                            user?['firstName'] ?? 'Elite Guest',
+                            style: GoogleFonts.outfit(
+                              color: textColor,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.5,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        _actionButton(Icons.language_rounded, () {
-                          SettingsService.setLanguage(
-                            SettingsService.language.value == 'EN'
-                                ? 'SW'
-                                : 'EN',
-                          );
-                          NotificationService.showToast(
-                            context,
-                            'Switched to ${SettingsService.language.value}',
-                          );
-                        }),
-                        const SizedBox(width: 12),
-                        _actionButton(Icons.dark_mode_rounded, () {
-                          SettingsService.toggleTheme();
-                        }),
-                        const SizedBox(width: 12),
-                        _cartBadge(),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 35),
-                _buildSearchBar(),
-                const SizedBox(height: 30),
-                _buildCategories(),
-              ],
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          _actionButton(Icons.language_rounded, textColor, () {
+                            SettingsService.setLanguage(
+                              SettingsService.language.value == 'EN'
+                                  ? 'SW'
+                                  : 'EN',
+                            );
+                          }),
+                          const SizedBox(width: 12),
+                          _actionButton(
+                            isDark
+                                ? Icons.light_mode_rounded
+                                : Icons.dark_mode_rounded,
+                            textColor,
+                            () {
+                              SettingsService.toggleTheme();
+                            },
+                          ),
+                          const SizedBox(width: 12),
+                          _cartBadge(),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 25),
+                  _buildSearchBar(),
+                ],
+              ),
             ),
           ),
         ),
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: _SliverCategoriesDelegate(
+            child: Container(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: _buildCategories(),
+            ),
+          ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -244,7 +266,11 @@ class _MenuTabState extends State<MenuTab> {
                     letterSpacing: 2.5,
                   ),
                 ),
-                Icon(Icons.tune_rounded, color: Colors.white38, size: 20),
+                Icon(
+                  Icons.tune_rounded,
+                  color: isDark ? Colors.white38 : Colors.black38,
+                  size: 20,
+                ),
               ],
             ),
           ),
@@ -327,17 +353,15 @@ class _MenuTabState extends State<MenuTab> {
     );
   }
 
-  Widget _actionButton(IconData icon, VoidCallback onTap) {
+  Widget _actionButton(IconData icon, Color color, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: GlassCard(
+        blur: 10,
+        opacity: 0.1,
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withOpacity(0.1)),
-        ),
-        child: Icon(icon, color: Colors.white, size: 22),
+        borderRadius: 15,
+        child: Icon(icon, color: color, size: 20),
       ),
     );
   }
@@ -346,11 +370,13 @@ class _MenuTabState extends State<MenuTab> {
     return ValueListenableBuilder<List<CartItem>>(
       valueListenable: globalCart,
       builder: (context, cart, _) {
+        final bool isDark = Theme.of(context).brightness == Brightness.dark;
+        final Color textColor = isDark ? Colors.white : Colors.black87;
         return GestureDetector(
           onTap: _showCart,
           child: Stack(
             children: [
-              _actionButton(Icons.shopping_bag_outlined, _showCart),
+              _actionButton(Icons.shopping_bag_outlined, textColor, _showCart),
               if (cart.isNotEmpty)
                 Positioned(
                   right: 0,
@@ -384,23 +410,34 @@ class _MenuTabState extends State<MenuTab> {
   }
 
   Widget _buildSearchBar() {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: isDark
+            ? Colors.white.withOpacity(0.05)
+            : Colors.black.withOpacity(0.05),
         borderRadius: BorderRadius.circular(25),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withOpacity(0.1)
+              : Colors.black.withOpacity(0.1),
+        ),
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
+          if (isDark)
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
         ],
       ),
       child: TextField(
         onChanged: (val) => setState(() => _searchQuery = val),
-        style: GoogleFonts.outfit(color: Colors.white, fontSize: 16),
+        style: GoogleFonts.outfit(
+          color: isDark ? Colors.white : Colors.black87,
+          fontSize: 16,
+        ),
         decoration: InputDecoration(
           icon: const Icon(
             Icons.search_rounded,
@@ -409,7 +446,7 @@ class _MenuTabState extends State<MenuTab> {
           ),
           hintText: 'Search for your next craving...',
           hintStyle: GoogleFonts.outfit(
-            color: Colors.white24,
+            color: isDark ? Colors.white24 : Colors.black26,
             fontSize: 16,
             fontWeight: FontWeight.w400,
           ),
@@ -586,7 +623,9 @@ class _MenuTabState extends State<MenuTab> {
                   Text(
                     item['name'] ?? '',
                     style: GoogleFonts.outfit(
-                      color: Colors.white,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : Colors.black87,
                       fontWeight: FontWeight.w800,
                       fontSize: 18,
                     ),
@@ -656,7 +695,7 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
       child: Container(
         height: MediaQuery.of(context).size.height * 0.9,
         decoration: BoxDecoration(
-          color: const Color(0xFF0F172A).withOpacity(0.85),
+          color: Theme.of(context).scaffoldBackgroundColor.withOpacity(0.85),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(50)),
           border: Border.all(color: Colors.white.withOpacity(0.1)),
           boxShadow: [
@@ -697,7 +736,11 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                                 child: Text(
                                   widget.item['name'],
                                   style: GoogleFonts.outfit(
-                                    color: Colors.white,
+                                    color:
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? Colors.white
+                                        : Colors.black87,
                                     fontSize: 36,
                                     fontWeight: FontWeight.w900,
                                   ),
@@ -741,7 +784,11 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                             widget.item['description'] ??
                                 'Indulge in our chef\'s special creation, crafted with the finest ingredients for an unforgettable elite dining experience.',
                             style: GoogleFonts.outfit(
-                              color: Colors.white70,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.white70
+                                  : Colors.black54,
                               fontSize: 16,
                               height: 1.6,
                               fontWeight: FontWeight.w400,
@@ -789,16 +836,22 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
   }
 
   Widget _actionButton(IconData icon, VoidCallback onTap) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(15),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
+          color: isDark
+              ? Colors.white.withOpacity(0.05)
+              : Colors.black.withOpacity(0.05),
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withOpacity(0.1)),
         ),
-        child: Icon(icon, color: Colors.white, size: 24),
+        child: Icon(
+          icon,
+          color: isDark ? Colors.white : Colors.black87,
+          size: 24,
+        ),
       ),
     );
   }
@@ -912,7 +965,9 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                 Text(
                   'TOTAL PRICE',
                   style: GoogleFonts.outfit(
-                    color: Colors.white54,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white54
+                        : Colors.black54,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -920,7 +975,9 @@ class _ItemDetailSheetState extends State<_ItemDetailSheet> {
                 Text(
                   'Tsh ${double.parse(widget.item['price'].toString()) * _quantity}',
                   style: GoogleFonts.outfit(
-                    color: Colors.white,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black87,
                     fontSize: 24,
                     fontWeight: FontWeight.w900,
                   ),
@@ -980,14 +1037,19 @@ class CartSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+      filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
       child: Container(
         height: MediaQuery.of(context).size.height * 0.8,
         decoration: BoxDecoration(
-          color: const Color(0xFF0F172A).withOpacity(0.9),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(50)),
-          border: Border.all(color: Colors.white.withOpacity(0.1)),
+          color: Theme.of(
+            context,
+          ).scaffoldBackgroundColor.withOpacity(isDark ? 0.9 : 0.95),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(40)),
+          border: Border.all(
+            color: (isDark ? Colors.white : Colors.black).withOpacity(0.1),
+          ),
         ),
         child: ValueListenableBuilder<List<CartItem>>(
           valueListenable: globalCart,
@@ -1116,10 +1178,13 @@ class CartSheet extends StatelessWidget {
   }
 
   Widget _buildCheckoutSection(BuildContext context, double total) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.fromLTRB(30, 30, 30, 50),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B).withOpacity(0.8),
+        color: isDark
+            ? const Color(0xFF1E293B).withOpacity(0.8)
+            : Colors.white.withOpacity(0.8),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(40)),
       ),
       child: Column(
@@ -1130,7 +1195,7 @@ class CartSheet extends StatelessWidget {
               Text(
                 'GRAND TOTAL',
                 style: GoogleFonts.outfit(
-                  color: Colors.white54,
+                  color: isDark ? Colors.white54 : Colors.black54,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1,
                 ),
@@ -1138,7 +1203,7 @@ class CartSheet extends StatelessWidget {
               Text(
                 'Tsh $total',
                 style: GoogleFonts.outfit(
-                  color: Colors.white,
+                  color: isDark ? Colors.white : Colors.black87,
                   fontSize: 28,
                   fontWeight: FontWeight.w900,
                 ),
@@ -1348,7 +1413,7 @@ class FavoritesTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -1359,13 +1424,16 @@ class FavoritesTab extends StatelessWidget {
             fontWeight: FontWeight.w900,
             letterSpacing: 2,
             fontSize: 16,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : Colors.black87,
           ),
         ),
       ),
       body: Center(
         child: Text(
           'Coming Soon to Elite Menu',
-          style: GoogleFonts.outfit(color: Colors.white38),
+          style: GoogleFonts.outfit(color: Colors.grey),
         ),
       ),
     );
@@ -1377,126 +1445,164 @@ class ProfileTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = AuthService.getUser();
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _buildProfileHeader(user),
-            const SizedBox(height: 50),
-            _profileItem(Icons.history_rounded, 'Order History'),
-            _profileItem(Icons.payment_rounded, 'Payment Methods'),
-            _profileItem(Icons.notifications_active_rounded, 'Notifications'),
-            _profileItem(Icons.shield_rounded, 'Security & Privacy'),
-            const SizedBox(height: 40),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40),
-              child: ElevatedButton(
-                onPressed: () async {
-                  await AuthService.logout();
-                  Navigator.pushNamedAndRemoveUntil(
-                    context,
-                    '/',
-                    (route) => false,
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.redAccent.withOpacity(0.1),
-                  foregroundColor: Colors.redAccent,
-                  minimumSize: const Size(double.infinity, 65),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(25),
-                    side: const BorderSide(color: Colors.redAccent, width: 0.5),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 60),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildProfileHeader(user, isDark),
+              const SizedBox(height: 50),
+              _profileItem(context, Icons.history_rounded, 'Order History'),
+              _profileItem(context, Icons.payment_rounded, 'Payment Methods'),
+              _profileItem(
+                context,
+                Icons.notifications_active_rounded,
+                'Notifications',
+              ),
+              _profileItem(context, Icons.shield_rounded, 'Security & Privacy'),
+              const SizedBox(height: 40),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 40),
+                child: ElevatedButton(
+                  onPressed: () async {
+                    await AuthService.logout();
+                    Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      '/',
+                      (route) => false,
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.redAccent.withOpacity(0.1),
+                    foregroundColor: Colors.redAccent,
+                    minimumSize: const Size(double.infinity, 65),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25),
+                      side: const BorderSide(
+                        color: Colors.redAccent,
+                        width: 0.5,
+                      ),
+                    ),
+                    elevation: 0,
                   ),
-                  elevation: 0,
-                ),
-                child: Text(
-                  'LOGOUT ELITE ACCOUNT',
-                  style: GoogleFonts.outfit(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 2,
-                    fontSize: 14,
+                  child: Text(
+                    'LOGOUT ELITE ACCOUNT',
+                    style: GoogleFonts.outfit(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 2,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildProfileHeader(Map<String, dynamic>? user) {
+  Widget _buildProfileHeader(Map<String, dynamic>? user, bool isDark) {
     return Column(
       children: [
         Container(
           padding: const EdgeInsets.all(4),
-          decoration: const BoxDecoration(
-            color: AppColors.primary,
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
+            border: Border.all(color: AppColors.primary, width: 2),
           ),
           child: const CircleAvatar(
-            radius: 65,
-            backgroundColor: Color(0xFF0F172A),
-            child: Icon(Icons.person_rounded, size: 70, color: Colors.white),
-          ),
-        ).animate().scale(curve: Curves.easeOutBack, duration: 800.ms),
-        const SizedBox(height: 25),
-        Text(
-          '${user?['firstName']} ${user?['lastName']}',
-          style: GoogleFonts.outfit(
-            color: Colors.white,
-            fontSize: 32,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.5,
+            radius: 60,
+            backgroundImage: NetworkImage(
+              'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fit=crop&w=300&q=80',
+            ),
           ),
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 20),
         Text(
-          user?['email'] ?? 'elite.customer@restaurant.com',
+          '${user?['firstName'] ?? 'Elite'} ${user?['lastName'] ?? 'User'}',
           style: GoogleFonts.outfit(
-            color: Colors.white38,
-            fontSize: 16,
-            fontWeight: FontWeight.w400,
+            color: isDark ? Colors.white : Colors.black87,
+            fontSize: 32,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        Text(
+          user?['email'] ?? 'elite.guest@example.com',
+          style: GoogleFonts.outfit(
+            color: AppColors.primary,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1,
           ),
         ),
       ],
     );
   }
 
-  Widget _profileItem(IconData icon, String label) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 40, vertical: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 20),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
+  Widget _profileItem(BuildContext context, IconData icon, String label) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 8),
+      child: GlassCard(
+        blur: 10,
+        opacity: 0.05,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+        borderRadius: 20,
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: AppColors.primary, size: 24),
             ),
-            child: Icon(icon, color: AppColors.primary, size: 22),
-          ),
-          const SizedBox(width: 20),
-          Text(
-            label,
-            style: GoogleFonts.outfit(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+            const SizedBox(width: 20),
+            Text(
+              label,
+              style: GoogleFonts.outfit(
+                color: isDark ? Colors.white : Colors.black87,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
-          const Spacer(),
-          const Icon(Icons.chevron_right_rounded, color: Colors.white12),
-        ],
+            const Spacer(),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: isDark ? Colors.white24 : Colors.black26,
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+class _SliverCategoriesDelegate extends SliverPersistentHeaderDelegate {
+  final Widget child;
+  _SliverCategoriesDelegate({required this.child});
+
+  @override
+  double get minExtent => 70;
+  @override
+  double get maxExtent => 70;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return child;
+  }
+
+  @override
+  bool shouldRebuild(_SliverCategoriesDelegate oldDelegate) => true;
 }
